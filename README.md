@@ -44,8 +44,9 @@ What is known about it (molass 1.3.0 and later; the numbers are from `molass-res
   `second_direction_report()`: the data set is a test of how a tool behaves when the evidence is mixed, not an example of a
   clean interparticle effect.
 - The main peak fronts (half-height asymmetry As50 0.56 in the low-q XR, mid-q XR and the UV curve, the same as `SAMPLE3`),
-  and the quick EGH decomposition has a fronting first component (tau/sigma −0.35 and +0.20), with a relative residual of 0.064.
-  An EDM upgrade of it (`decomposition.upgrade('edm')`) fits well with molass 1.3.0 or later (0.044), whereas the code before #426
+  and the quick EGH decomposition has a fronting first component: tau/sigma −0.19 and −0.60 (relative residual 0.079) with
+  the recommended peak positions, −0.36 and +0.20 (residual 0.064) for `quick_decomposition(num_components=2)`.
+  An EDM upgrade of the latter (`decomposition.upgrade('edm')`) fits well with molass 1.3.0 or later (0.044), whereas the code before #426
   returned a collapsed (zero) component.
 
 The files are the exported data of the source folder (`scripts/make_oagi_interparticle.py`; the analysis output folders
