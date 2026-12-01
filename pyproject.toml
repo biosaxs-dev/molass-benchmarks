@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "molass_benchmarks"
-version = "0.1.1"
+version = "0.2.0"
 
 dependencies = [
 ]
@@ -42,6 +42,7 @@ pythonpath = [
 include = [
   "molass_benchmarks/*.py",
   "molass_benchmarks/PROTEINS5/*",
+  "molass_benchmarks/OAGI_INTERPARTICLE/*",
   "molass_benchmarks/FOLDUNFOLD_CONTINUUM/*",
   "molass_benchmarks/FOLDUNFOLD_DISCRETE/*",
 ]
