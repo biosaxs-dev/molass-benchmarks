@@ -68,8 +68,9 @@ What is known about it (molass 1.4.1; the numbers are from `molass-researcher` e
 - **Why only 500 frames on each side of the peak**: with the whole 2000-frame run (version 0.3.0 of this package) the long noisy
   baselines made the automatic mapping of the single peak wrong (slope 0.54 instead of 0.97) and the default trimming then cut
   no XR frames.
-- **Use `quick_decomposition(num_components=1)`**: the automatic peak detection finds no peak in this noisy run, and the
-  default path of the GUI then falls back to two proportional components for what is one peak.
+- **Use `quick_decomposition(num_components=1)`**: the main peak fronts (a free EGH fit gives tau/sigma = -0.72), the EGH peeling
+  of `recommend_decomposition_options()` allows no negative tau and leaves a leading-edge residual that it counts as a second
+  component (spacing/sigma_sum 1.33 against the merge threshold 1.3), so the default is two proportional components for what is one peak.
 - **The evidence for rank 2 is borderline.** `Decomposition.recommend_ranks()` on the one-component decomposition says
   *possible* (matched filter delta chi2 86 against the threshold 100, D = 60 Å; 62 to 86 for other frame windows around the peak),
   and the SCD of `compute_scds()` is 3.0 with the default trimming and 6.3 with the whole q range (3.96 in the paper, which
