@@ -20,6 +20,6 @@ def test_oagi_interparticle_files():
 def test_cytc_interparticle_files():
     names = os.listdir(CYTC_INTERPARTICLE)
     dat = sorted(n for n in names if n.endswith('.dat'))
-    assert len(dat) == 2000
-    assert dat[0] == "CYTC_INTERPARTICLE_00000.dat" and dat[-1] == "CYTC_INTERPARTICLE_01999.dat"
+    assert len(dat) == 1000
+    assert dat[0] == "CYTC_INTERPARTICLE_00500.dat" and dat[-1] == "CYTC_INTERPARTICLE_01499.dat"     # the frame numbers of the source run
     assert "CYTC_INTERPARTICLE_UV.txt" in names

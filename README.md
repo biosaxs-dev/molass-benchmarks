@@ -19,7 +19,7 @@ from molass_benchmarks import FOLDUNFOLD_DISCRETE    # contains the folder path
 |---|---|---|
 | `PROTEINS5` | measured | A mixture of five proteins (`20191006_proteins5`); it was `SAMPLE6` of `molass_data` 0.5.0. |
 | `OAGI_INTERPARTICLE` | measured | A mixture of ovalbumin and glucose isomerase (`20180526/OAGI`), the second measured data set for interparticle effects next to `SAMPLE3` of `molass_data` (`20180526/GI`, glucose isomerase alone). 372 frames, 775 q points (0.0075 – 0.4192 Å⁻¹, the grid of `SAMPLE3`), UV 318 × 745. See below. |
-| `CYTC_INTERPARTICLE` | measured | Cytochrome C (`20200630_1`, `CytC_03uL_min_3sec_irr`), the cytochrome C example of the legacy MOLASS paper (Yonezawa et al., Biophys. Physicobiol. 20, e200001 (2023), Figure 3): one narrow peak on long baselines with a concentration-dependent (interparticle) effect. 2000 frames, 783 q points (0.0049 – 0.3239 Å⁻¹), UV 641 × 2000. See below. |
+| `CYTC_INTERPARTICLE` | measured | Cytochrome C (`20200630_1`, `CytC_03uL_min_3sec_irr`), the cytochrome C example of the legacy MOLASS paper (Yonezawa et al., Biophys. Physicobiol. 20, e200001 (2023), Figure 3): one narrow peak on long baselines with a concentration-dependent (interparticle) effect. 1000 frames (frames 500–1499 of the 2000-frame run), 783 q points (0.0049 – 0.3239 Å⁻¹), UV 641 × 1000. See below. |
 | `FOLDUNFOLD_CONTINUUM` | simulated | A continuum of fold/unfold species: fast-exchange mix of a folded sphere and an unfolded Gaussian chain whose unfolded fraction falls along the elution (Rg from 52 to 26 Å); one peak with a trailing shoulder. |
 | `FOLDUNFOLD_DISCRETE` | simulated | Three discrete fold/unfold species with different unfolded fractions (true Rg 52.6, 41.4 and 25.7 Å; Guinier Rg of a quick decomposition 47, 34 and 22 Å): a control that a diagnostic should call discrete. |
 
@@ -62,23 +62,35 @@ was decided by the score of concentration dependence (SCD = 3.96 in the paper) a
 `OAGI_INTERPARTICLE`, and its shape (a narrow peak on long baselines) suits demonstrations of trimming and baseline correction.
 What is known about it (molass 1.4.1; the numbers are from `molass-researcher` experiments 68 and 73, not a ground truth):
 
-- One main peak at about frame 1009 of 2000 on long, noisy, flat baselines. The default trimming (`trimmed_copy()`) starts at
-  q = 0.0073; `trimmed_copy(small_angle_limit='none')` keeps the whole range from 0.0049.
+- One main peak at about frame 514 of the 1000 (1014 of the source run) on noisy, flat baselines. XR and UV are indexed alike (the
+  peaks are 4 frames apart, FWHM 43 and 42 frames): the automatic mapping gives slope 0.97, and the default trimming keeps 513 XR and
+  499 UV frames around the peak; `trimmed_copy(small_angle_limit='none')` keeps the whole q range from 0.0049 instead of 0.0073.
+- **Why only 500 frames on each side of the peak**: with the whole 2000-frame run (version 0.3.0 of this package) the long noisy
+  baselines made the automatic mapping of the single peak wrong (slope 0.54 instead of 0.97) and the default trimming then cut
+  no XR frames.
 - **Use `quick_decomposition(num_components=1)`**: the automatic peak detection finds no peak in this noisy run, and the
   default path of the GUI then falls back to two proportional components for what is one peak.
-- `Decomposition.recommend_ranks()` on the one-component decomposition says *recommended* (matched filter delta chi2 190,
-  D = 60 Å), the same conclusion as the paper. The SCD of `compute_scds()` is about 6.6 with the default trimming and about 16 with the whole
-  range (6.57 and 16.06 from the source folder, 6.63 and 16.31 from these files; 3.96 in the paper, with the pipeline of that time):
-  it depends on the trimming.
+- **The evidence for rank 2 is borderline.** `Decomposition.recommend_ranks()` on the one-component decomposition says
+  *possible* (matched filter delta chi2 86 against the threshold 100, D = 60 Å; 62 to 86 for other frame windows around the peak),
+  and the SCD of `compute_scds()` is 3.0 with the default trimming and 6.3 with the whole q range (3.96 in the paper, which
+  concluded rank 2 and confirmed it with the concentration series). With the whole 2000-frame run and its wrong mapping the same
+  functions gave SCD 6.6 and *recommended* (delta chi2 190): the result depends on the preprocessing.
 - The UV absorbance at 280 nm reaches 1.64 at the peak (the heme band at 395 nm is higher still), above the range
   in which a detector responds linearly; the XR baseline is noisy.
 - `compute_scds()` fails for a decomposition made from proportions (molass-library#452).
 
-The files are the exported data of the source folder (`scripts/make_cytc_interparticle.py`), named
+The files are the exported data of frames 500–1499 of the source folder (`scripts/make_cytc_interparticle.py`), named
 `CYTC_INTERPARTICLE_*.dat` and `CYTC_INTERPARTICLE_UV.txt`. The source is the measurement of the paper cited above; the
 concentration series of that paper is not part of this package.
 
 ## Changes
+
+### 0.3.1
+
+- `CYTC_INTERPARTICLE` is cropped to frames 500–1499 of the source run (1000 frames instead of 2000; the wheel shrinks by about 16 MB).
+  With the whole run the automatic XR/UV mapping of the single peak was wrong (slope 0.54, the detectors being indexed alike) and
+  the default trimming cut no XR frames. The files keep the frame numbers of the source run (`CYTC_INTERPARTICLE_00500.dat` to `_01499.dat`) while molass numbers the frames from 0; the rank results of version 0.3.0 (SCD 6.6, *recommended*)
+  came from that wrong mapping: with the cropped data `recommend_ranks()` says *possible* and the SCD is 3.0.
 
 ### 0.3.0
 
