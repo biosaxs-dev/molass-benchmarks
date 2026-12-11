@@ -10,6 +10,7 @@ pip install molass_benchmarks
 ```
 from molass_benchmarks import PROTEINS5               # contains the folder path
 from molass_benchmarks import OAGI_INTERPARTICLE      # contains the folder path
+from molass_benchmarks import CYTC_INTERPARTICLE      # contains the folder path
 from molass_benchmarks import FOLDUNFOLD_CONTINUUM    # contains the folder path
 from molass_benchmarks import FOLDUNFOLD_DISCRETE    # contains the folder path
 ```
@@ -18,6 +19,7 @@ from molass_benchmarks import FOLDUNFOLD_DISCRETE    # contains the folder path
 |---|---|---|
 | `PROTEINS5` | measured | A mixture of five proteins (`20191006_proteins5`); it was `SAMPLE6` of `molass_data` 0.5.0. |
 | `OAGI_INTERPARTICLE` | measured | A mixture of ovalbumin and glucose isomerase (`20180526/OAGI`), the second measured data set for interparticle effects next to `SAMPLE3` of `molass_data` (`20180526/GI`, glucose isomerase alone). 372 frames, 775 q points (0.0075 – 0.4192 Å⁻¹, the grid of `SAMPLE3`), UV 318 × 745. See below. |
+| `CYTC_INTERPARTICLE` | measured | Cytochrome C (`20200630_1`, `CytC_03uL_min_3sec_irr`), the cytochrome C example of the legacy MOLASS paper (Yonezawa et al., Biophys. Physicobiol. 20, e200001 (2023), Figure 3): one narrow peak on long baselines with a concentration-dependent (interparticle) effect. 2000 frames, 783 q points (0.0049 – 0.3239 Å⁻¹), UV 641 × 2000. See below. |
 | `FOLDUNFOLD_CONTINUUM` | simulated | A continuum of fold/unfold species: fast-exchange mix of a folded sphere and an unfolded Gaussian chain whose unfolded fraction falls along the elution (Rg from 52 to 26 Å); one peak with a trailing shoulder. |
 | `FOLDUNFOLD_DISCRETE` | simulated | Three discrete fold/unfold species with different unfolded fractions (true Rg 52.6, 41.4 and 25.7 Å; Guinier Rg of a quick decomposition 47, 34 and 22 Å): a control that a diagnostic should call discrete. |
 
@@ -52,7 +54,37 @@ What is known about it (molass 1.3.0 and later; the numbers are from `molass-res
 The files are the exported data of the source folder (`scripts/make_oagi_interparticle.py`; the analysis output folders
 of the source are not included), named `OAGI_INTERPARTICLE_*.dat` and `OAGI_INTERPARTICLE_UV.txt`.
 
+### About `CYTC_INTERPARTICLE`
+
+Why it is here: it is the cytochrome C example of the legacy MOLASS paper (Yonezawa et al. 2023), where the rank of the peak
+was decided by the score of concentration dependence (SCD = 3.96 in the paper) and confirmed by a conventional concentration series
+(1, 2 and 4 mg/mL, not included here). It is a third measured case for interparticle effects next to `SAMPLE3` and
+`OAGI_INTERPARTICLE`, and its shape (a narrow peak on long baselines) suits demonstrations of trimming and baseline correction.
+What is known about it (molass 1.4.1; the numbers are from `molass-researcher` experiments 68 and 73, not a ground truth):
+
+- One main peak at about frame 1009 of 2000 on long, noisy, flat baselines. The default trimming (`trimmed_copy()`) starts at
+  q = 0.0073; `trimmed_copy(small_angle_limit='none')` keeps the whole range from 0.0049.
+- **Use `quick_decomposition(num_components=1)`**: the automatic peak detection finds no peak in this noisy run, and the
+  default path of the GUI then falls back to two proportional components for what is one peak.
+- `Decomposition.recommend_ranks()` on the one-component decomposition says *recommended* (matched filter delta chi2 190,
+  D = 60 Å), the same conclusion as the paper. The SCD of `compute_scds()` is about 6.6 with the default trimming and about 16 with the whole
+  range (6.57 and 16.06 from the source folder, 6.63 and 16.31 from these files; 3.96 in the paper, with the pipeline of that time):
+  it depends on the trimming.
+- The UV absorbance at 280 nm reaches 1.64 at the peak (the heme band at 395 nm is higher still), above the range
+  in which a detector responds linearly; the XR baseline is noisy.
+- `compute_scds()` fails for a decomposition made from proportions (molass-library#452).
+
+The files are the exported data of the source folder (`scripts/make_cytc_interparticle.py`), named
+`CYTC_INTERPARTICLE_*.dat` and `CYTC_INTERPARTICLE_UV.txt`. The source is the measurement of the paper cited above; the
+concentration series of that paper is not part of this package.
+
 ## Changes
+
+### 0.3.0
+
+- New: `CYTC_INTERPARTICLE` (measured, `20200630_1`), the cytochrome C example of the legacy MOLASS paper: a third measured data set for
+  interparticle effects, also a narrow single peak on long baselines (2000 frames; the wheel grows by about 32 MB).
+- The other data sets are unchanged.
 
 ### 0.2.0
 
