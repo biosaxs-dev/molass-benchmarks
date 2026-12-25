@@ -10,6 +10,7 @@ pip install molass_benchmarks
 ```
 from molass_benchmarks import PROTEINS5               # contains the folder path
 from molass_benchmarks import OAGI_INTERPARTICLE      # contains the folder path
+from molass_benchmarks import OA_INTERPARTICLE        # contains the folder path
 from molass_benchmarks import CYTC_INTERPARTICLE      # contains the folder path
 from molass_benchmarks import FOLDUNFOLD_CONTINUUM    # contains the folder path
 from molass_benchmarks import FOLDUNFOLD_DISCRETE    # contains the folder path
@@ -19,6 +20,7 @@ from molass_benchmarks import FOLDUNFOLD_DISCRETE    # contains the folder path
 |---|---|---|
 | `PROTEINS5` | measured | A mixture of five proteins (`20191006_proteins5`); it was `SAMPLE6` of `molass_data` 0.5.0. |
 | `OAGI_INTERPARTICLE` | measured | A mixture of ovalbumin and glucose isomerase (`20180526/OAGI`), the second measured data set for interparticle effects next to `SAMPLE3` of `molass_data` (`20180526/GI`, glucose isomerase alone). 372 frames, 775 q points (0.0075 – 0.4192 Å⁻¹, the grid of `SAMPLE3`), UV 318 × 745. See below. |
+| `OA_INTERPARTICLE` | measured | Ovalbumin alone (`20180526/OA`), measured on the same day as `OAGI_INTERPARTICLE` and `SAMPLE3`; the example for the **Rg inflation caveat**. 360 frames, 775 q points (the grid of `SAMPLE3`), UV 318 × 720. The run ends before the peak does. See below. |
 | `CYTC_INTERPARTICLE` | measured | Cytochrome C (`20200630_1`, `CytC_03uL_min_3sec_irr`), the cytochrome C example of the legacy MOLASS paper (Yonezawa et al., Biophys. Physicobiol. 20, e200001 (2023), Figure 3): one narrow peak on long baselines with a concentration-dependent (interparticle) effect. 1000 frames (frames 500–1499 of the 2000-frame run), 783 q points (0.0049 – 0.3239 Å⁻¹), UV 641 × 1000. See below. |
 | `FOLDUNFOLD_CONTINUUM` | simulated | A continuum of fold/unfold species: fast-exchange mix of a folded sphere and an unfolded Gaussian chain whose unfolded fraction falls along the elution (Rg from 52 to 26 Å); one peak with a trailing shoulder. |
 | `FOLDUNFOLD_DISCRETE` | simulated | Three discrete fold/unfold species with different unfolded fractions (true Rg 52.6, 41.4 and 25.7 Å; Guinier Rg of a quick decomposition 47, 34 and 22 Å): a control that a diagnostic should call discrete. |
@@ -54,6 +56,47 @@ What is known about it (molass 1.3.0 and later; the numbers are from `molass-res
 The files are the exported data of the source folder (`scripts/make_oagi_interparticle.py`; the analysis output folders
 of the source are not included), named `OAGI_INTERPARTICLE_*.dat` and `OAGI_INTERPARTICLE_UV.txt`.
 
+### About `OA_INTERPARTICLE`
+
+Why it is here: it shows the **Rg inflation caveat**.
+
+> A concentration correction (rank 2, or extrapolation such as ALMERGE) can read a change in composition under a peak as an
+> interparticle effect, and then report a wrong, usually too large, Rg.
+
+The name follows `OAGI_INTERPARTICLE`; whether its signal is an interparticle effect at all is the question it poses.
+The composition of the sample is **not known**, so it is not a ground truth. Reference Rg of ovalbumin: 22.7 Å (CRYSOL of
+PDB 1OVA) and 24.5 Å (SASBDB).
+
+What is observed (molass 1.5.0):
+
+- The default trimming keeps 357 of the 360 frames and 724 of the 775 q points (from 0.026 Å⁻¹).
+- **The run ends inside the peak**: after trimming the last 10 frames are still at 64 % of the apex (`ssd.xr.peak_truncation()`).
+- With `quick_decomposition(num_components=1)` on the trimmed, baseline-corrected data, Rg is **23.9 Å at rank 1** and
+  **26.4 Å at rank 2** (`decomp.update_xr_ranks([2])`).
+- The checks do not support that rise: `second_direction_report()` says `not_c2` (the extra signal is not a
+  concentration-squared term, SNR2 8.6), and `recommend_ranks()` says `rank 1`.
+- With two components (`proportions=[3, 7]`; earlier minor, later main component) the Rg values are 24.7 and 24.3 Å at
+  ranks `[1, 1]`, 25.4 and 23.7 Å at `[1, 2]`, and 28.3 and 23.5 Å at `[2, 2]`: the main component does not rise at rank 2.
+- In simulations, a minor, earlier species of slightly larger Rg (26 Å) together with a weak interaction reproduces most of
+  these numbers (`molass-researcher` experiment 95). This is one possible explanation, not an established one.
+- `recommend_decomposition_options()` suggests one component and no ranks, whereas `quick_decomposition()` without
+  `num_components` makes two; give the number.
+
+```python
+from molass.DataObjects import SecSaxsData as SSD
+from molass_benchmarks import OA_INTERPARTICLE
+
+corrected = SSD(OA_INTERPARTICLE).trimmed_copy().corrected_copy()
+decomp = corrected.quick_decomposition(num_components=1)
+print(decomp.get_rgs())                      # rank 1
+decomp.update_xr_ranks([2])
+print(decomp.get_rgs())                      # rank 2: larger
+print(decomp.second_direction_report())      # is the extra signal a concentration effect?
+```
+
+The files are the exported data of the source folder (`scripts/make_oa_interparticle.py`; the analysis output folders
+of the source are not included), named `OA_INTERPARTICLE_*.dat` and `OA_INTERPARTICLE_UV.txt`.
+
 ### About `CYTC_INTERPARTICLE`
 
 Why it is here: it is the cytochrome C example of the legacy MOLASS paper (Yonezawa et al. 2023), where the rank of the peak
@@ -85,6 +128,12 @@ The files are the exported data of frames 500–1499 of the source folder (`scri
 concentration series of that paper is not part of this package.
 
 ## Changes
+
+### 0.4.0
+
+- New: `OA_INTERPARTICLE` (measured, `20180526/OA`, ovalbumin alone), the example for the Rg inflation caveat (360 frames;
+  the wheel grows).
+- The other data sets are unchanged.
 
 ### 0.3.1
 
