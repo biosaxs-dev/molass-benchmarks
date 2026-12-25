@@ -60,8 +60,8 @@ of the source are not included), named `OAGI_INTERPARTICLE_*.dat` and `OAGI_INTE
 
 Why it is here: it shows the **Rg inflation caveat**.
 
-> A concentration correction (rank 2, or extrapolation such as ALMERGE) can read a change in composition under a peak as an
-> interparticle effect, and then report a wrong, usually too large, Rg.
+> A concentration correction applied along an elution peak (rank 2, or extrapolation such as ALMERGE) can read a change in
+> composition under the peak as an interparticle effect, and then report a wrong, usually too large, Rg.
 
 The name follows `OAGI_INTERPARTICLE`; whether its signal is an interparticle effect at all is the question it poses.
 The composition of the sample is **not known**, so it is not a ground truth. Reference Rg of ovalbumin: 22.7 Å (CRYSOL of
